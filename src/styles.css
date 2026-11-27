@@ -1,0 +1,48 @@
+/* Override these tokens to theme. Dark mode follows the OS or a .dark ancestor. */
+.sm-root {
+  --sm-bg: #fff;
+  --sm-muted-bg: #f9fafb;
+  --sm-border: #e5e7eb;
+  --sm-text: #111827;
+  --sm-muted: #6b7280;
+  --sm-accent: #2563eb;
+  --sm-radius: 8px;
+  color: var(--sm-text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  .sm-root { --sm-bg: #1f2937; --sm-muted-bg: #111827; --sm-border: #374151; --sm-text: #f3f4f6; --sm-muted: #9ca3af; --sm-accent: #60a5fa; }
+}
+.dark .sm-root { --sm-bg: #1f2937; --sm-muted-bg: #111827; --sm-border: #374151; --sm-text: #f3f4f6; --sm-muted: #9ca3af; --sm-accent: #60a5fa; }
+
+.sm-title { font-size: 1.75rem; font-weight: 700; margin: 0; }
+.sm-intro, .sm-sub { background: var(--sm-muted-bg); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 12px 16px; }
+.sm-section { background: var(--sm-bg); border: 1px solid var(--sm-border); border-radius: var(--sm-radius); }
+
+/* Native sticky: the section title stays visible while you scroll a long section. */
+.sm-header { position: sticky; top: 0; z-index: 1; background: var(--sm-bg); border-bottom: 1px solid var(--sm-border); border-radius: var(--sm-radius) var(--sm-radius) 0 0; padding: 12px 20px; }
+.sm-header h2 { display: inline; font-size: 1.15rem; margin: 0; }
+summary { cursor: pointer; }
+.sm-body { padding: 12px 20px 16px; display: flex; flex-direction: column; gap: 8px; }
+.sm-sub summary { display: flex; flex-direction: column; gap: 4px; }
+.sm-preview { color: var(--sm-muted); font-size: 0.875rem; }
+.sm-sub[open] .sm-preview { display: none; }
+
+.sm-grid-list { display: grid; grid-template-columns: 1fr; gap: 6px 24px; padding-left: 1.25rem; }
+@media (min-width: 768px) { .sm-grid-list { grid-template-columns: 1fr 1fr; } }
+
+.sm-ui { border: 1px solid var(--sm-border); border-radius: var(--sm-radius); background: var(--sm-muted-bg); padding: 16px; }
+.sm-ui fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.sm-ui-label { font-weight: 600; margin-bottom: 8px; }
+.sm-ui .sm-grid-list { padding-left: 0; }
+.sm-option { display: flex; gap: 8px; align-items: center; border: 1px solid var(--sm-border); border-radius: var(--sm-radius); padding: 10px 12px; background: var(--sm-bg); }
+.sm-input { width: 100%; padding: 8px 10px; border: 1px solid var(--sm-border); border-radius: var(--sm-radius); background: var(--sm-bg); color: inherit; }
+.sm-submit { align-self: flex-start; background: var(--sm-accent); color: #fff; border: 0; border-radius: var(--sm-radius); padding: 8px 16px; cursor: pointer; }
+.sm-submit:disabled { opacity: 0.6; cursor: default; }
+
+.sm-skeleton { height: 120px; border-radius: var(--sm-radius); background: var(--sm-muted-bg); border: 1px solid var(--sm-border); animation: sm-pulse 1.5s ease-in-out infinite; }
+.sm-cursor { display: inline-block; width: 8px; height: 1em; background: var(--sm-accent); animation: sm-pulse 1s step-end infinite; }
+@keyframes sm-pulse { 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .sm-skeleton, .sm-cursor { animation: none; } }
