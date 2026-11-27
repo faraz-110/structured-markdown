@@ -13,11 +13,15 @@ export interface StructuredMarkdownProps {
   collapseAfter?: number;
   /** Subsections longer than this start collapsed with a preview line. */
   subsectionCollapseAfter?: number;
+  /** 'threshold' (default): only long subsections can collapse. 'accordion': every subsection can, short ones start open. */
+  subsectionMode?: 'threshold' | 'accordion';
+  /** Show the built-in form as already answered (disabled). Store this yourself, e.g. in localStorage per message. */
+  uiBlocksLocked?: boolean;
   /** Extra react-markdown components (code highlighting, links, etc.). */
   components?: Components;
   /** Replace the built-in renderer for a section, e.g. to turn "## FAQ" into a custom widget. Return undefined to fall back. */
   renderSection?: (section: Section) => React.ReactNode | undefined;
-  /** Replace the built-in ```ui:*``` form. */
+  /** Replace the built-in ```ui:*``` form. Return null to hide it (e.g. on older messages). */
   renderUIBlocks?: (blocks: UIBlock[]) => React.ReactNode;
   /** Called by the built-in form with { blockId: answer }. */
   onUIBlocksSubmit?: (answers: Record<string, string | string[]>) => void;
@@ -62,9 +66,18 @@ const Md = ({ children, components }: { children: string; components: Components
   </ReactMarkdown>
 );
 
-function DefaultUIBlocks({ blocks, onSubmit }: { blocks: UIBlock[]; onSubmit?: StructuredMarkdownProps['onUIBlocksSubmit'] }) {
+function DefaultUIBlocks({
+  blocks,
+  onSubmit,
+  locked = false,
+}: {
+  blocks: UIBlock[];
+  onSubmit?: StructuredMarkdownProps['onUIBlocksSubmit'];
+  locked?: boolean;
+}) {
   const [answers, setAnswers] = useState<Record<string, string | string[]>>({});
-  const [sent, setSent] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const sent = submitted || locked;
   const set = (id: string, v: string | string[]) => setAnswers((a) => ({ ...a, [id]: v }));
   const opts = (b: UIBlock) => (Array.isArray(b.options) ? (b.options as { id: string; label: string }[]) : []);
 
@@ -73,7 +86,7 @@ function DefaultUIBlocks({ blocks, onSubmit }: { blocks: UIBlock[]; onSubmit?: S
       className="sm-ui"
       onSubmit={(e) => {
         e.preventDefault();
-        setSent(true);
+        setSubmitted(true);
         onSubmit?.(answers);
       }}
     >
@@ -129,6 +142,8 @@ export function StructuredMarkdown({
   view = 'structured',
   collapseAfter = 1000,
   subsectionCollapseAfter = 1000,
+  subsectionMode = 'threshold',
+  uiBlocksLocked = false,
   components,
   renderSection,
   renderUIBlocks,
@@ -142,7 +157,12 @@ export function StructuredMarkdown({
   const tail = (
     <>
       {pendingUIBlock && !uiBlocks.length && <div className="sm-skeleton" aria-busy="true" aria-label="Loading questions" />}
-      {uiBlocks.length > 0 && (renderUIBlocks?.(uiBlocks) ?? <DefaultUIBlocks blocks={uiBlocks} onSubmit={onUIBlocksSubmit} />)}
+      {uiBlocks.length > 0 &&
+        (renderUIBlocks ? (
+          renderUIBlocks(uiBlocks)
+        ) : (
+          <DefaultUIBlocks blocks={uiBlocks} onSubmit={onUIBlocksSubmit} locked={uiBlocksLocked} />
+        ))}
       {isStreaming && <span className="sm-cursor" aria-hidden />}
     </>
   );
@@ -178,14 +198,15 @@ export function StructuredMarkdown({
         const body = (
           <div className="sm-body">
             {section.content && <Md components={md}>{section.content}</Md>}
-            {section.subsections.map((sub) =>
-              sub.content.length > subsectionCollapseAfter ? (
-                <details key={sub.id} className="sm-sub">
+            {section.subsections.map((sub) => {
+              const isLong = sub.content.length > subsectionCollapseAfter;
+              return isLong || subsectionMode === 'accordion' ? (
+                <details key={sub.id} className="sm-sub" open={!isLong}>
                   <summary>
                     <strong>
                       <Inline>{sub.title}</Inline>
                     </strong>
-                    <span className="sm-preview">{sub.content.slice(0, 150).trim()}…</span>
+                    {isLong && <span className="sm-preview">{sub.content.slice(0, 150).trim()}…</span>}
                   </summary>
                   <Md components={md}>{sub.content}</Md>
                 </details>
@@ -196,8 +217,8 @@ export function StructuredMarkdown({
                   </strong>
                   <Md components={md}>{sub.content}</Md>
                 </div>
-              ),
-            )}
+              );
+            })}
           </div>
         );
         const heading = (

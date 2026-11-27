@@ -70,10 +70,34 @@ import './structured-markdown/styles.css';
 | `view` | `'structured'` | Set to `'raw'` for plain markdown (connect it to your own toggle) |
 | `collapseAfter` | `1000` | Character count above which a section becomes collapsible |
 | `subsectionCollapseAfter` | `1000` | Character count above which a subsection starts collapsed |
+| `subsectionMode` | `'threshold'` | `'threshold'`: only long subsections are collapsible. `'accordion'`: every subsection is collapsible, and short ones start open |
+| `uiBlocksLocked` | `false` | Shows the built-in form as already answered. You persist this yourself (see below) |
 | `components` | — | Extra `react-markdown` components, such as your code highlighter or link handler |
 | `renderSection` | — | `(section) => ReactNode \| undefined`. Use it to render specific sections your own way (for example `## Pricing` as a table widget). Return `undefined` to keep the default |
-| `renderUIBlocks` | — | Replaces the built-in form |
+| `renderUIBlocks` | — | Replaces the built-in form. Return `null` to hide it |
 | `onUIBlocksSubmit` | — | Receives `{ [blockId]: optionId \| optionId[] \| text }` |
+
+**Questions that stay answered.** A typical setup shows the form only on the latest message, and keeps it locked after a reload:
+
+```tsx
+const key = `ui-answered:${message.id}`;
+const [answered, setAnswered] = useState(() => localStorage.getItem(key) === 'true');
+
+<StructuredMarkdown
+  content={message.text}
+  subsectionMode="accordion"
+  subsectionCollapseAfter={500}
+  uiBlocksLocked={answered}
+  renderUIBlocks={isLatest ? undefined : () => null} // hide questions on older messages
+  onUIBlocksSubmit={(answers) => {
+    localStorage.setItem(key, 'true');
+    setAnswered(true);
+    sendMessage(JSON.stringify(answers));
+  }}
+/>
+```
+
+**RTL and font size.** The component inherits both, so wrap it in a container: `<div dir="rtl" style={{ fontSize: 15 }}>…</div>`.
 
 Want only the parser, or using Vue, Svelte, or a server? `src/parse.ts` has zero dependencies:
 
